@@ -59,11 +59,7 @@ export default targetable(class extends HTMLElement {
   }
 
   validateOnSubmit = (e) => {
-    if (!this.htmlLanguage) return
-
-    const bodyType = this.form.querySelector('input[name$="[body_type]"]:checked')?.value
-
-    if (bodyType && bodyType !== 'html') return
+    if (!this.htmlLanguage || !this.input || this.input.disabled) return
 
     const diagnostics = this.buildDiagnostics(this.input.value)
 
@@ -116,7 +112,7 @@ export default targetable(class extends HTMLElement {
   }
 
   showCodeView = () => {
-    this.editorView.dispatch({
+    this.editorView?.dispatch({
       changes: { from: 0, to: this.editorView.state.doc.length, insert: this.input.value }
     })
 

@@ -1,1 +1,6 @@
+<% if EmailMessages.html_body?(local_assigns[:content]) %>
+  <% content_for(:raw_html_email, true) %>
+<%== ReplaceEmailVariables.call(local_assigns[:content], submitter: local_assigns[:submitter], sig: local_assigns[:sig], html_escape: true) %>
+<% else %>
 <%= MarkdownToHtml.call(ReplaceEmailVariables.call(local_assigns[:content], submitter: local_assigns[:submitter], sig: local_assigns[:sig])) %>
+<% end %>

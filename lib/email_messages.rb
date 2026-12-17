@@ -12,8 +12,12 @@ module EmailMessages
 
   module_function
 
+  HTML_DOCUMENT_REGEXP = /\A\s*(?:<!doctype[^>]*>\s*)?<html[\s>]/i
+
   def html_body?(content)
-    content.present? && HTML_MIME_TYPES.include?(Marcel::MimeType.for(content.dup))
+    return false if content.blank?
+
+    content.match?(HTML_DOCUMENT_REGEXP) || HTML_MIME_TYPES.include?(Marcel::MimeType.for(content.dup))
   end
 
   def find_or_create_for_account_user(account, user, subject, body)

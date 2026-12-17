@@ -556,7 +556,22 @@ module Submissions
       !submission.source.in?(%w[embed api])
     end
 
-    def add_logo(column, _submission = nil)
+    def add_logo(column, submission = nil)
+      account = submission&.account
+
+      if AccountBranding.raster_logo?(account)
+        column.image(StringIO.new(account.company_logo.download), height: 40, position: :float)
+
+        column.formatted_text([{ text: account.name.to_s }],
+                              font_size: 20,
+                              font: [FONT_NAME, { variant: :bold }],
+                              width: 200,
+                              padding: [5, 0, 0, 8],
+                              position: :float, text_align: :left)
+
+        return
+      end
+
       column.image(PdfIcons.logo_io, width: 40, height: 40, position: :float)
 
       column.formatted_text([{ text: 'DocuSeal',
