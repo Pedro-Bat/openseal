@@ -87,7 +87,13 @@
           v-if="withLogo"
           href="/"
         >
-          <Logo />
+          <img
+            v-if="logoUrl"
+            :src="logoUrl"
+            alt="Logo"
+            style="height: 40px; width: auto; max-width: 160px; object-fit: contain;"
+          >
+          <Logo v-else />
         </a>
         <Contenteditable
           v-if="withTitle"
@@ -971,6 +977,11 @@ export default {
       type: Boolean,
       required: false,
       default: true
+    },
+    logoUrl: {
+      type: String,
+      required: false,
+      default: ''
     },
     onUpload: {
       type: Function,

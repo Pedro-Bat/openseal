@@ -1,1 +1,6 @@
-<img class="<%= local_assigns[:class] %>" style="height: <%= local_assigns.fetch(:height, '80') %>px; width: auto; object-fit: contain; margin-right: -40px;" src="/logo.png" alt="Logo" />
+<% logo_account = respond_to?(:branding_logo_account) ? branding_logo_account : AccountBranding.logo_account %>
+<% if logo_account %>
+  <%= image_tag logo_account.company_logo, class: local_assigns[:class], style: "height: #{local_assigns.fetch(:height, '80')}px; width: auto; max-width: #{local_assigns.fetch(:height, '80').to_i * 4}px; object-fit: contain;", alt: logo_account.name %>
+<% else %>
+  <img class="<%= local_assigns[:class] %>" style="height: <%= local_assigns.fetch(:height, '80') %>px; width: auto; object-fit: contain; margin-right: -40px;" src="/logo.png" alt="Logo" />
+<% end %>

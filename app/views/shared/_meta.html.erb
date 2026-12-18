@@ -23,8 +23,15 @@
 <meta name="twitter:site" content="@docusealco">
 <meta name="twitter:title" content="<%= title %>">
 <meta name="twitter:description" content="<%= description %>">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<% logo_account = respond_to?(:branding_logo_account) ? branding_logo_account : AccountBranding.logo_account %>
+<% if logo_account %>
+  <% logo_url = url_for(logo_account.company_logo) %>
+  <link rel="apple-touch-icon" href="<%= logo_url %>">
+  <link rel="icon" type="<%= logo_account.company_logo.content_type %>" href="<%= logo_url %>">
+<% else %>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<% end %>
 <meta name="theme-color" content="#faf7f5">

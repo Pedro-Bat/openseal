@@ -1,0 +1,14 @@
+<email-editor class="block border border-base-content/20 rounded-2xl bg-white overflow-hidden">
+  <div class="tabs px-2 pt-1 border-b border-base-content/10">
+    <button type="button" class="tab pb-[3px]" data-target="email-editor.codeViewTab"><%= t('code') %></button>
+    <button type="button" class="tab pb-[3px]" data-target="email-editor.previewViewTab"><%= t('preview') %></button>
+  </div>
+  <div data-target="email-editor.editorContainer" class="p-2 overflow-auto" style="min-height: 240px; max-height: 480px;"></div>
+  <iframe data-target="email-editor.previewIframe" class="hidden w-full bg-white" style="height: 420px; border: 0;" sandbox="allow-same-origin" title="<%= t('preview') %>"></iframe>
+  <%= hidden_field_tag name, value, id: nil, required: true %>
+</email-editor>
+<% if local_assigns[:variables].present? %>
+  <p class="text-xs mt-1 opacity-70">
+    <%= local_assigns[:variables].map { |v| "{#{v}}" }.join(', ') %>
+  </p>
+<% end %>

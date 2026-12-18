@@ -2,6 +2,16 @@
   "name": "<%= Docuseal.product_name %>",
   "short_name": "<%= Docuseal.product_name %>",
   "id": "/",
+<% logo_account = AccountBranding.logo_account %>
+<% if logo_account %>
+  "icons": [
+    {
+      "src": <%== url_for(logo_account.company_logo).to_json %>,
+      "type": <%== logo_account.company_logo.content_type.to_json %>,
+      "sizes": "any"
+    }
+  ],
+<% else %>
   "icons": [
     {
       "src": "/favicon.svg",
@@ -14,6 +24,7 @@
       "sizes": "192x192"
     }
   ],
+<% end %>
   "start_url": "/",
   "display": "standalone",
   "scope": "/",

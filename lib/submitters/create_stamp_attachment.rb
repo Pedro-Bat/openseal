@@ -106,7 +106,7 @@ module Submitters
     def load_logo(submitter)
       account = submitter.account
 
-      if account.company_logo.attached?
+      if AccountBranding.raster_logo?(account)
         StringIO.new(account.company_logo.download)
       else
         PdfIcons.stamp_logo_io

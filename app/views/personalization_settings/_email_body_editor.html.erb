@@ -1,1 +1,26 @@
-<%= render 'personalization_settings/markdown_editor', name:, value:, variables: local_assigns[:variables] %>
+<% if local_assigns.fetch(:html_textarea, true) %>
+  <% uid = "email_body_#{SecureRandom.hex(6)}" %>
+  <% is_html = EmailMessages.html_body?(value) %>
+  <% text_id = "#{uid}_text" %>
+  <% html_id = "#{uid}_html" %>
+  <div class="space-y-2">
+    <toggle-visible data-element-ids="<%= [text_id, html_id].to_json %>" class="flex items-center gap-4">
+      <label class="flex items-center gap-2 cursor-pointer text-sm">
+        <%= radio_button_tag local_assigns[:body_type_name] || "#{uid}_type", 'text', !is_html, id: nil, class: 'radio radio-sm', data: { action: 'change:toggle-visible#trigger', toggle_id: text_id, body_type: true } %>
+        <span><%= t('text') %></span>
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer text-sm">
+        <%= radio_button_tag local_assigns[:body_type_name] || "#{uid}_type", 'html', is_html, id: nil, class: 'radio radio-sm', data: { action: 'change:toggle-visible#trigger', toggle_id: html_id, body_type: true } %>
+        <span>HTML</span>
+      </label>
+    </toggle-visible>
+    <disable-hidden id="<%= text_id %>" class="block <%= 'hidden' if is_html %>">
+      <%= render 'personalization_settings/markdown_editor', name:, value: is_html ? '' : value, variables: local_assigns[:variables] %>
+    </disable-hidden>
+    <disable-hidden id="<%= html_id %>" class="block <%= 'hidden' unless is_html %>">
+      <%= render 'personalization_settings/html_email_editor', name:, variables: local_assigns[:variables], value: is_html ? value : render('personalization_settings/html_email_starter', variables: local_assigns[:variables]).strip %>
+    </disable-hidden>
+  </div>
+<% else %>
+  <%= render 'personalization_settings/markdown_editor', name:, value:, variables: local_assigns[:variables] %>
+<% end %>
