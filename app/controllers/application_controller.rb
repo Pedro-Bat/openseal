@@ -20,7 +20,8 @@ class ApplicationController < ActionController::Base
                 :true_ability,
                 :form_link_host,
                 :svg_icon,
-                :branding_logo_account
+                :branding_logo_account,
+                :branding_app_name
 
   impersonates :user, with: ->(uuid) { User.find_by(uuid:) }
 
@@ -103,10 +104,15 @@ class ApplicationController < ActionController::Base
   def branding_logo_account
     return @branding_logo_account if defined?(@branding_logo_account)
 
-    account = [@submitter, @template, @submission].filter_map { |e| e.try(:account) }.first
-    account ||= current_account
+    @branding_logo_account = AccountBranding.logo_account(branding_account)
+  end
 
-    @branding_logo_account = AccountBranding.logo_account(account)
+  def branding_app_name
+    @branding_app_name ||= AccountBranding.app_name(branding_account)
+  end
+
+  def branding_account
+    [@submitter, @template, @submission].filter_map { |e| e.try(:account) }.first || current_account
   end
 
   def true_ability

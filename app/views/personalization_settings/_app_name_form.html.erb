@@ -1,0 +1,12 @@
+<%= form_for AccountConfigs.find_or_initialize_for_key(current_account, AccountConfig::APP_NAME_KEY), url: settings_personalization_path, method: :post, html: { autocomplete: 'off', class: 'space-y-4' } do |f| %>
+  <%= f.hidden_field :key %>
+  <div class="form-control">
+    <%= f.text_field :value, value: f.object.value.is_a?(String) ? f.object.value : '', class: 'base-input', dir: 'auto', placeholder: Docuseal.product_name, maxlength: 60 %>
+    <label class="label">
+      <span class="label-text-alt"><%= t('app_name_description') %></span>
+    </label>
+  </div>
+  <div class="form-control">
+    <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
+  </div>
+<% end %>

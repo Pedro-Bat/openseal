@@ -1,4 +1,4 @@
 <title>
-  <%= content_for(:html_title) || (signed_in? ? 'OpenSeal' : 'OpenSeal | Open Source Document Signing') %>
+  <%= content_for(:html_title) || (signed_in? || app_display_name != Docuseal.product_name ? app_display_name : "#{app_display_name} | Open Source Document Signing") %>
 </title>
 <%= render 'shared/meta' %>
