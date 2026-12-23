@@ -15,6 +15,22 @@ module AccountBranding
     Account.joins(:company_logo_attachment).order(:id).first
   end
 
+  # Name shown in place of the product name (browser tab title, navbar, signing pages).
+  # Configured in Settings -> Personalization; falls back to the product name.
+  def app_name(account = nil)
+    account ||= Account.order(:id).first unless Docuseal.multitenant?
+
+    return Docuseal.product_name unless account
+
+    value = AccountConfigs.find_for_account(account, AccountConfig::APP_NAME_KEY)&.value
+
+    value.is_a?(String) && value.strip.present? ? value.strip : Docuseal.product_name
+  end
+
+  def custom_app_name?(account = nil)
+    app_name(account) != Docuseal.product_name
+  end
+
   def raster_logo?(account)
     account&.company_logo&.attached? && account.company_logo.content_type.in?(RASTER_CONTENT_TYPES)
   end

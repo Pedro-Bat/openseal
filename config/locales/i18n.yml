@@ -352,6 +352,8 @@ en: &en
   verification_code_sms: Verification Code SMS
   completed_notification_email: Completed notification email
   company_logo: Company Logo
+  app_name: "App Name"
+  app_name_description: "Shown instead of the product name in the browser tab title, the top bar and the login and signing pages. Leave empty to use the default."
   submission_form: Submission Form
   completed_form_message: Completed Form Message
   completed_form_redirect_button: Completed Form Redirect Button
@@ -1515,6 +1517,8 @@ es: &es
   verification_code_sms: SMS de código de verificación
   completed_notification_email: Correo de notificación de formulario completado
   company_logo: Logotipo de la empresa
+  app_name: "Nombre de la aplicación"
+  app_name_description: "Se muestra en lugar del nombre del producto en el título de la pestaña, la barra superior y las páginas de inicio de sesión y firma. Déjalo vacío para usar el predeterminado."
   submission_form: Formulario de envío
   completed_form_message: Mensaje de formulario completado
   completed_form_redirect_button: Botón de redirección de formulario completado
@@ -2649,6 +2653,8 @@ it: &it
   verification_code_sms: SMS con codice di verifica
   completed_notification_email: Email di notifica di completamento
   company_logo: Logo aziendale
+  app_name: "Nome dell'app"
+  app_name_description: "Mostrato al posto del nome del prodotto nel titolo della scheda, nella barra superiore e nelle pagine di accesso e firma. Lascia vuoto per usare quello predefinito."
   submission_form: Modulo di invio
   completed_form_message: Messaggio di completamento del modulo
   completed_form_redirect_button: Pulsante di reindirizzamento dopo il completamento del modulo
@@ -3769,6 +3775,8 @@ fr: &fr
   verification_code_sms: SMS de code de vérification
   completed_notification_email: E‑mail de notification de finalisation
   company_logo: Logo de l’entreprise
+  app_name: "Nom de l'application"
+  app_name_description: "Affiché à la place du nom du produit dans le titre de l'onglet, la barre supérieure et les pages de connexion et de signature. Laissez vide pour utiliser le nom par défaut."
   submission_form: Formulaire de soumission
   completed_form_message: Message de formulaire complété
   completed_form_redirect_button: Bouton de redirection après finalisation
@@ -4899,6 +4907,8 @@ pt: &pt
   verification_code_sms: SMS com código de verificação
   completed_notification_email: E-mail de notificação de submissão concluída
   company_logo: Logotipo da empresa
+  app_name: "Nome do aplicativo"
+  app_name_description: "Exibido no lugar do nome do produto no título da aba do navegador, na barra superior e nas páginas de login e assinatura. Deixe vazio para usar o padrão."
   submission_form: Formulário de submissão
   completed_form_message: Mensagem de formulário concluído
   completed_form_redirect_button: Botão de redirecionamento do formulário concluído
@@ -6032,6 +6042,8 @@ de: &de
   verification_code_sms: SMS mit Verifizierungscode
   completed_notification_email: E-Mail-Benachrichtigung bei Abschluss
   company_logo: Firmenlogo
+  app_name: "App-Name"
+  app_name_description: "Wird anstelle des Produktnamens im Tab-Titel, in der oberen Leiste und auf den Anmelde- und Signaturseiten angezeigt. Leer lassen, um den Standard zu verwenden."
   submission_form: Einreichungsformular
   completed_form_message: Nachricht zum abgeschlossenen Formular
   completed_form_redirect_button: Weiterleitungsschaltfläche nach Formularabschluss
@@ -7685,6 +7697,8 @@ nl: &nl
   verification_code_sms: Verificatiecode-SMS
   completed_notification_email: E-mailmelding voltooid
   company_logo: Bedrijfslogo
+  app_name: "App-naam"
+  app_name_description: "Wordt getoond in plaats van de productnaam in de tabtitel, de bovenbalk en de inlog- en ondertekenpagina's. Laat leeg voor de standaard."
   submission_form: Indieningsformulier
   completed_form_message: Bericht voltooid formulier
   completed_form_redirect_button: Knop voor doorverwijzing na voltooid formulier
