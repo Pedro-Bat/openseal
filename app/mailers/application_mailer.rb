@@ -6,6 +6,7 @@ class ApplicationMailer < ActionMailer::Base
 
   register_interceptor ActionMailerConfigsInterceptor
   register_interceptor HtmlToPlainTextInterceptor
+  register_interceptor InlineImagesInterceptor
   register_preview_interceptor HtmlToPlainTextInterceptor
 
   register_observer ActionMailerEventsObserver
