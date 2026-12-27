@@ -29,6 +29,9 @@ module Embed
     end
 
     def create
+      enforce_unscoped_token!
+      authorize_embed!(:create, Template)
+
       @template = @embed_account.templates.new(
         name: params[:name] || 'Untitled',
         author: @embed_user
@@ -85,7 +88,11 @@ module Embed
       render json: { error: 'PDF encrypted', status: 'pdf_encrypted' }, status: :unprocessable_content
     end
 
+    # Custom fields are shared by the whole account.
     def custom_fields
+      enforce_unscoped_token!
+      authorize_embed!(:create, Template)
+
       account_config =
         AccountConfig.find_or_initialize_by(account: @embed_account, key: AccountConfig::TEMPLATE_CUSTOM_FIELDS_KEY)
 
@@ -98,7 +105,9 @@ module Embed
 
     def load_template
       @template = @embed_account.templates.find(params[:template_id])
-      enforce_token_scope!(:template_id, @template.id)
+
+      enforce_template_scope!(@template)
+      authorize_embed!(:update, @template)
     end
 
     def template_params

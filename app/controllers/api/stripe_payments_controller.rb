@@ -35,11 +35,17 @@ module Api
 
       session = Stripe::Checkout::Session.retrieve(params[:id], stripe_opts)
 
-      if session.payment_status == 'paid'
+      if session.payment_status != 'paid'
+        return render json: { error: "Payment not completed (status: #{session.payment_status})" },
+                      status: :unprocessable_content
+      end
+
+      field = Submitters::StripePayments.find_session_field(submitter, session)
+
+      if Submitters::StripePayments.valid_session?(session, submitter, field)
         render json: { uuid: session.id, status: 'paid' }
       else
-        render json: { error: "Payment not completed (status: #{session.payment_status})" },
-               status: :unprocessable_content
+        render json: { error: 'Payment not verified' }, status: :unprocessable_content
       end
     rescue Stripe::StripeError => e
       render json: { error: e.message }, status: :unprocessable_content
@@ -52,15 +58,12 @@ module Api
     end
 
     def find_payment_field(submitter, field_uuid)
-      template = submitter.submission.template
-      fields = template.fields || []
-      fields.find { |f| f['uuid'] == field_uuid && f['type'] == 'payment' } ||
+      Submitters::StripePayments.payment_fields(submitter).find { |f| f['uuid'] == field_uuid } ||
         (raise ActiveRecord::RecordNotFound, 'Payment field not found')
     end
 
     def load_stripe_config(account)
-      config = EncryptedConfig.find_by(account:, key: EncryptedConfig::STRIPE_KEY)
-      config&.value
+      Submitters::StripePayments.load_config(account)
     end
 
     def handle_status_check(submitter, field)
@@ -73,7 +76,7 @@ module Api
       cancel_url = referer || submitter_url(submitter)
 
       if preferences['payment_link_id'].present?
-        create_payment_link_session(preferences, submitter, success_url, cancel_url)
+        create_payment_link_session(preferences, submitter, field, success_url, cancel_url)
       elsif preferences['price_id'].present?
         create_price_id_session(preferences, submitter, field, success_url, cancel_url)
       else
@@ -81,10 +84,10 @@ module Api
       end
     end
 
-    def create_payment_link_session(preferences, submitter, success_url, cancel_url)
+    def create_payment_link_session(preferences, submitter, field, success_url, cancel_url)
       payment_link = Stripe::PaymentLink.retrieve(preferences['payment_link_id'], stripe_opts)
       line_items = payment_link.line_items.data.map do |item|
-        quantity = calculate_quantity(preferences, submitter)
+        quantity = Submitters::StripePayments.calculate_quantity(preferences, submitter.values)
         { price: item.price.id, quantity: }
       end
 
@@ -94,12 +97,12 @@ module Api
         success_url:,
         cancel_url:,
         customer_email: submitter.email,
-        metadata: checkout_metadata(submitter)
+        metadata: Submitters::StripePayments.checkout_metadata(submitter, field)
       }, stripe_opts)
     end
 
-    def create_price_id_session(preferences, submitter, _field, success_url, cancel_url)
-      quantity = calculate_quantity(preferences, submitter)
+    def create_price_id_session(preferences, submitter, field, success_url, cancel_url)
+      quantity = Submitters::StripePayments.calculate_quantity(preferences, submitter.values)
 
       Stripe::Checkout::Session.create({
         line_items: [{ price: preferences['price_id'], quantity: }],
@@ -107,14 +110,13 @@ module Api
         success_url:,
         cancel_url:,
         customer_email: submitter.email,
-        metadata: checkout_metadata(submitter)
+        metadata: Submitters::StripePayments.checkout_metadata(submitter, field)
       }, stripe_opts)
     end
 
     def create_one_off_session(preferences, submitter, field, success_url, cancel_url)
-      price = calculate_price(preferences, submitter)
       currency = (preferences['currency'] || 'USD').downcase
-      amount = (price.to_f * 100).round
+      amount = Submitters::StripePayments.calculate_amount(preferences, submitter.values)
 
       return Struct.new(:url).new(nil) if amount <= 0
 
@@ -131,92 +133,8 @@ module Api
         success_url:,
         cancel_url:,
         customer_email: submitter.email,
-        metadata: checkout_metadata(submitter)
+        metadata: Submitters::StripePayments.checkout_metadata(submitter, field)
       }, stripe_opts)
-    end
-
-    def calculate_price(preferences, submitter)
-      if preferences['formula'].present?
-        formula = preferences['formula'].gsub(/\{\{(.*?)\}\}/) do
-          submitter.values&.dig(::Regexp.last_match(1)) || 0.0
-        end
-        require 'bigdecimal'
-        # Evaluate simple arithmetic only (safe: no eval)
-        safe_eval_formula(formula)
-      else
-        preferences['price'].to_f
-      end
-    end
-
-    def calculate_quantity(preferences, submitter)
-      if preferences['formula'].present?
-        quantity = calculate_price(preferences, submitter).to_i
-        [quantity, 1].max
-      else
-        1
-      end
-    end
-
-    def safe_eval_formula(formula)
-      sanitized = formula.to_s.strip
-      allowed = /\A[\d\s\+\-\*\/\.\(\)]+\z/
-      return 0 unless sanitized.match?(allowed)
-
-      tokens = sanitized.scan(/\d+\.?\d*|[+\-*\/()]/)
-      pos = [0]
-      result = parse_expression(tokens, pos)
-      result.to_f.round(2)
-    rescue StandardError
-      0
-    end
-
-    def parse_expression(tokens, pos)
-      left = parse_term(tokens, pos)
-
-      while pos[0] < tokens.length && ['+', '-'].include?(tokens[pos[0]])
-        op = tokens[pos[0]]
-        pos[0] += 1
-        right = parse_term(tokens, pos)
-        left = op == '+' ? left + right : left - right
-      end
-
-      left
-    end
-
-    def parse_term(tokens, pos)
-      left = parse_factor(tokens, pos)
-
-      while pos[0] < tokens.length && ['*', '/'].include?(tokens[pos[0]])
-        op = tokens[pos[0]]
-        pos[0] += 1
-        right = parse_factor(tokens, pos)
-        left = op == '*' ? left * right : (right.zero? ? BigDecimal('0') : left / right)
-      end
-
-      left
-    end
-
-    def parse_factor(tokens, pos)
-      return BigDecimal('0') if pos[0] >= tokens.length
-
-      token = tokens[pos[0]]
-
-      if token == '('
-        pos[0] += 1
-        result = parse_expression(tokens, pos)
-        pos[0] += 1 if pos[0] < tokens.length && tokens[pos[0]] == ')'
-        result
-      else
-        pos[0] += 1
-        BigDecimal(token)
-      end
-    end
-
-    def checkout_metadata(submitter)
-      {
-        submitter_slug: submitter.slug,
-        submission_id: submitter.submission_id
-      }
     end
 
     def build_success_url(referer)

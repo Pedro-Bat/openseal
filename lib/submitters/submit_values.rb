@@ -47,7 +47,11 @@ module Submitters
       submitter.values.merge!(values)
       submitter.opened_at ||= Time.current
 
+      entered_values = submitter.values.dup
+
       assign_completed_attributes(submitter, request, validate_required:) if params[:completed] == 'true'
+
+      verify_payments!(submitter, values, entered_values)
 
       ApplicationRecord.transaction do
         reason_field = maybe_set_signature_reason!(values, submitter, params)
@@ -69,6 +73,19 @@ module Submitters
       SearchEntries.enqueue_reindex(submitter) if submitter.completed_at?
 
       submitter
+    end
+
+    # The price is calculated from the values entered by the signer, the same way as when the checkout was created.
+    def verify_payments!(submitter, new_values, entered_values)
+      StripePayments.payment_fields(submitter).each do |field|
+        next if submitter.completed_at.blank? && !new_values.key?(field['uuid'])
+
+        session_id = submitter.values[field['uuid']]
+
+        next if session_id.blank?
+
+        StripePayments.verify!(submitter, field, session_id, values: entered_values)
+      end
     end
 
     def assign_completed_attributes(submitter, request, validate_required: true)
@@ -170,6 +187,7 @@ module Submitters
     def merge_default_values(submitter, with_verification: true)
       default_values = submitter.submission.template_fields.each_with_object({}) do |field, acc|
         next if field['submitter_uuid'] != submitter.uuid
+        next if field['type'] == 'payment'
 
         if field['type'] == 'stamp'
           acc[field['uuid']] ||=

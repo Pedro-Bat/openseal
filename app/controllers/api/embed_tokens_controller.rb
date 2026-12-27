@@ -2,29 +2,58 @@
 
 module Api
   class EmbedTokensController < ApiBaseController
+    MAX_EXPIRE_IN = 24.hours.to_i
+    DEFAULT_EXPIRE_IN = 1.hour.to_i
+
     skip_authorization_check
 
     def create
-      token_hash = Digest::SHA256.hexdigest(request.headers['X-Auth-Token'])
+      return render json: { error: 'Not authenticated' }, status: :unauthorized unless token_user
 
-      max_expire_in = 24.hours.to_i
-      expire_in = [(params[:expire_in] || 1.hour).to_i, max_expire_in].min
-      expire_in = 1.hour.to_i if expire_in <= 0
+      expires_at = expire_in.seconds.from_now
 
-      payload = {
-        token_hash: token_hash,
-        exp: expire_in.seconds.from_now.to_i
-      }
+      payload = { token_hash:, exp: expires_at.to_i, **token_scope }
 
-      # Scope to specific template if provided
-      payload[:template_id] = params[:template_id].to_i if params[:template_id].present?
+      render json: { token: JsonWebToken.encode(payload), expires_at: Time.at(payload[:exp]).iso8601 }
+    end
 
-      # Scope to specific submission if provided
-      payload[:submission_id] = params[:submission_id].to_i if params[:submission_id].present?
+    private
 
-      embed_token = JsonWebToken.encode(payload)
+    def expire_in
+      value = [(params[:expire_in] || DEFAULT_EXPIRE_IN).to_i, MAX_EXPIRE_IN].min
 
-      render json: { token: embed_token, expires_at: Time.at(payload[:exp]).iso8601 }
+      value.positive? ? value : DEFAULT_EXPIRE_IN
+    end
+
+    def token_hash
+      @token_hash ||= Digest::SHA256.hexdigest(request.headers['X-Auth-Token'].to_s)
+    end
+
+    # The embed token always acts as the owner of the API key, even when a browser session is present.
+    def token_user
+      @token_user ||= User.joins(:access_token).active.find_by(access_token: { sha256: token_hash })
+    end
+
+    def token_scope
+      scope = {}
+
+      if params[:template_id].present?
+        scope[:template_id] = find_readable(token_user.account.templates, params[:template_id])
+      end
+
+      if params[:submission_id].present?
+        scope[:submission_id] = find_readable(token_user.account.submissions, params[:submission_id])
+      end
+
+      scope
+    end
+
+    def find_readable(relation, id)
+      record = relation.find(id)
+
+      Ability.new(token_user).authorize!(:read, record)
+
+      record.id
     end
   end
 end

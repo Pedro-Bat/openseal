@@ -105,43 +105,42 @@ module Api
       EncryptedConfig.find_by(account: current_account, key: EncryptedConfig::STRIPE_KEY)
     end
 
-    def handle_webhook_event(event, _config)
+    def handle_webhook_event(event, config)
       case event.type
       when 'checkout.session.completed'
-        handle_checkout_completed(event.data.object)
+        handle_checkout_completed(event.data.object, config)
       when 'checkout.session.expired'
         Rails.logger.info("Stripe checkout expired: #{event.data.object.id}")
       end
     end
 
-    def handle_checkout_completed(session)
-      return unless session.payment_status == 'paid'
+    def handle_checkout_completed(session, config)
+      submitter_slug = Submitters::StripePayments.session_metadata(session)['submitter_slug']
 
-      submitter_slug = session.metadata&.submitter_slug
-      return unless submitter_slug
+      return if submitter_slug.blank?
 
       submitter = Submitter.find_by(slug: submitter_slug)
+
       return unless submitter
+      return unless webhook_for_account?(config, submitter.account)
 
-      template = submitter.submission.template
-      payment_field = (template.fields || []).find { |f| f['type'] == 'payment' }
-      return unless payment_field
+      submitter.with_lock do
+        next if submitter.completed_at?
 
-      submitter.values ||= {}
-      submitter.values[payment_field['uuid']] = session.id
-      submitter.save!
+        field = Submitters::StripePayments.find_session_field(submitter, session)
 
-      null_warden = Object.new
-      null_warden.define_singleton_method(:user) { |*| nil }
+        next unless Submitters::StripePayments.valid_session?(session, submitter, field)
 
-      webhook_request = OpenStruct.new(
-        remote_ip: '0.0.0.0',
-        user_agent: 'Stripe Webhook',
-        session: OpenStruct.new(id: ''),
-        env: { 'warden' => null_warden }
-      )
+        submitter.values[field['uuid']] = session.id
+        submitter.save!
+      end
+    end
 
-      SubmissionEvents.create_with_tracking_data(submitter, 'complete_payment', webhook_request)
+    # Accounts can share one Stripe account, so compare the secret instead of the first matched record.
+    def webhook_for_account?(config, account)
+      webhook_secret = Submitters::StripePayments.load_config(account)&.dig('webhook_secret')
+
+      webhook_secret.present? && webhook_secret == config.value['webhook_secret']
     end
   end
 end

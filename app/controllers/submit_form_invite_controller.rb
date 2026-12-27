@@ -38,6 +38,8 @@ class SubmitFormInviteController < ApplicationController
     else
       head :unprocessable_content
     end
+  rescue Submitters::SubmitValues::ValidationError => e
+    render json: { error: e.message }, status: :unprocessable_content
   end
 
   private
