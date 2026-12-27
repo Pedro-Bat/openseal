@@ -1,7 +1,7 @@
 <%= form_for '', url: template_submissions_path(template), html: { class: 'space-y-4', autocomplete: 'off' }, data: { turbo_frame: :_top } do |f| %>
   <import-list data-template="<%= { name: template.name, submitters: template.submitters, fields: template.fields }.to_json %>" data-multitenant="<%= Docuseal.multitenant? %>" data-i18n="<%= t('import_list').to_json %>"></import-list>
   <div>
-    <%= render 'send_email', f:, template: %>
+    <%= render 'send_email', f:, template:, can_send_emails:, viewer_submitter_uuids: local_assigns[:viewer_submitter_uuids] %>
     <%= render 'extra_fields', f: %>
   </div>
   <div id="list_form_buttons" class="form-control hidden">
