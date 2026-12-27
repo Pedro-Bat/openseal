@@ -1,0 +1,5 @@
+<% content_for(:embed_pack) { 'form' } %>
+<div class="text-center py-20 px-4">
+  <h2 class="text-2xl font-bold mb-4"><%= t('email_verification') %></h2>
+  <%= link_to t('verify'), submit_form_path(@submitter.slug), target: '_blank', rel: 'noopener', class: 'base-button' %>
+</div>

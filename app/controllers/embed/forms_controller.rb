@@ -14,6 +14,11 @@ module Embed
       submission = @submitter.submission
 
       return render :completed if @submitter.completed_at?
+      return render :locked if locked?(@submitter)
+
+      unless Submitters::AuthorizedForForm.call(@submitter, nil, request)
+        return render :verification_required
+      end
 
       Submissions.preload_with_pages(submission)
 
@@ -22,6 +27,11 @@ module Embed
     end
 
     def update
+      unless Submitters::AuthorizedForForm.call(@submitter, nil, request)
+        return render json: { error: I18n.t('verification_required_refresh_the_page_and_pass_2fa') },
+                      status: :unprocessable_content
+      end
+
       if @submitter.completed_at?
         return render json: { error: 'Form has been completed already' }, status: :unprocessable_content
       end
@@ -32,6 +42,14 @@ module Embed
 
       if @submitter.submission.expired?
         return render json: { error: 'Form has been expired' }, status: :unprocessable_content
+      end
+
+      if @submitter.declined_at?
+        return render json: { error: 'Form has been declined' }, status: :unprocessable_content
+      end
+
+      if @submitter.viewer?
+        return render json: { error: 'Form is view only' }, status: :unprocessable_content
       end
 
       Submitters::SubmitValues.call(@submitter, params, request)
@@ -54,17 +72,26 @@ module Embed
     def find_submitter
       if params[:submission_id]
         submission = @embed_account.submissions.find(params[:submission_id])
-        enforce_token_scope!(:submission_id, submission.id)
+        authorize_submission!(submission)
         submission.submitters.find_by(email: params[:email]) || submission.submitters.first
       elsif params[:slug]
         Submitter.find_by!(slug: params[:slug]).tap do |submitter|
-          unless submitter.submission.account_id == @embed_account.id
-            raise ActiveRecord::RecordNotFound
-          end
+          raise ActiveRecord::RecordNotFound unless submitter.submission.account_id == @embed_account.id
 
-          enforce_token_scope!(:submission_id, submitter.submission_id)
+          authorize_submission!(submitter.submission)
         end
       end
+    end
+
+    def authorize_submission!(submission)
+      enforce_submission_scope!(submission)
+      authorize_embed!(:read, submission)
+    end
+
+    def locked?(submitter)
+      submission = submitter.submission
+
+      submission.template&.archived_at? || submission.archived_at? || submission.expired? || submitter.declined_at?
     end
 
     def load_submitter_for_update

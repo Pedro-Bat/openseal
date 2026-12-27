@@ -48,6 +48,7 @@ class SubmittersResubmitController < ApplicationController
       next if field['default_value'] == '{{date}}'
       next if field['type'] == 'stamp'
       next if field['type'] == 'signature'
+      next if field['type'] == 'payment'
       next if field.dig('preferences', 'formula').present?
 
       value = submitter.values[field['uuid']]

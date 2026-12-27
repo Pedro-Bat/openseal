@@ -33,7 +33,9 @@ module Embed
 
     def load_template
       @template = @embed_account.templates.find(params[:template_id])
-      enforce_token_scope!(:template_id, @template.id)
+
+      enforce_template_scope!(@template)
+      authorize_embed!(:update, @template)
     end
   end
 end
