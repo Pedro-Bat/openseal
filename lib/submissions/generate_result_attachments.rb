@@ -34,7 +34,7 @@ module Submissions
       bold_italic: FONT_BOLD_NAME
     }.freeze
 
-    SIGN_REASON = 'Signed with DocuSeal.com'
+    SIGN_REASON = 'Signed with %<app_name>s'
 
     RTL_REGEXP = TextUtils::RTL_REGEXP
 
@@ -760,7 +760,7 @@ module Submissions
     def build_pdf_attachment(pdf:, submitter:, pkcs:, tsa_url:, uuid:, name:)
       io = StringIO.new
 
-      pdf.trailer.info[:Creator] = info_creator
+      pdf.trailer.info[:Creator] = info_creator(submitter.account)
 
       if Docuseal.pdf_format == 'pdf/a-3b'
         pdfa_listener = pdf.task(:pdfa, level: '3b')
@@ -1004,15 +1004,12 @@ module Submissions
       HexaPDF::Document.new(io:)
     end
 
-    def sign_reason(name)
-      format(SIGN_REASON, name:)
+    def sign_reason(_name, account = nil)
+      format(SIGN_REASON, app_name: AccountBranding.app_name(account))
     end
 
     def single_sign_reason(submitter)
-      signers = submitter.submission.submitters.reject(&:viewer?)
-                         .sort_by(&:completed_at).map { |s| s.email || s.name || s.phone }
-
-      format(SIGN_REASON, name: signers.reverse.join(', '))
+      format(SIGN_REASON, app_name: AccountBranding.app_name(submitter.account))
     end
 
     def fetch_sign_reason(submitter)
@@ -1027,7 +1024,7 @@ module Submissions
                        .first_or_initialize(value: 'single')
         end
 
-      return sign_reason(reason_name) if config.value == 'multiple'
+      return sign_reason(reason_name, submitter.account) if config.value == 'multiple'
 
       if submitter.submission.completed_at? &&
          submitter.completed_at == submitter.submission.submitters.maximum(:completed_at)
@@ -1037,8 +1034,8 @@ module Submissions
       nil
     end
 
-    def info_creator
-      "#{Docuseal.product_name} (#{Docuseal::PRODUCT_URL})"
+    def info_creator(account = nil)
+      AccountBranding.app_name(account)
     end
 
     def detached_signature?(_submitter)

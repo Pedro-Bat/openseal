@@ -95,18 +95,6 @@
         </span>
       </a>
     </div>
-    <div
-      v-if="attribution"
-      class="text-center mt-4"
-    >
-      {{ t('powered_by') }}
-      <a
-        href="https://www.docuseal.com/start"
-        target="_blank"
-        class="underline"
-      >OpenSeal</a> - {{
-        t('open_source_documents_software') }}
-    </div>
   </div>
 </template>
 
@@ -142,6 +130,7 @@ export default {
       required: false,
       default: true
     },
+
     hasSignatureFields: {
       type: Boolean,
       required: false,
