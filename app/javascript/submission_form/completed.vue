@@ -95,20 +95,6 @@
         </span>
       </a>
     </div>
-    <div
-      v-if="attribution"
-      class="text-center mt-4"
-    >
-      {{ t('powered_by') }} {{ appName }}
-      &middot;
-      {{ t('built_with') }}
-      <a
-        href="https://github.com/docusealco/docuseal"
-        target="_blank"
-        rel="noopener"
-        class="underline"
-      >DocuSeal</a>
-    </div>
   </div>
 </template>
 
@@ -144,11 +130,7 @@ export default {
       required: false,
       default: true
     },
-    appName: {
-      type: String,
-      required: false,
-      default: 'OpenSeal'
-    },
+
     hasSignatureFields: {
       type: Boolean,
       required: false,

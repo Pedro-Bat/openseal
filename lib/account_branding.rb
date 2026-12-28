@@ -3,11 +3,6 @@
 module AccountBranding
   RASTER_CONTENT_TYPES = %w[image/png image/jpeg image/jpg].freeze
 
-  # LICENSE_ADDITIONAL_TERMS (AGPLv3 section 7(b)) requires keeping the original
-  # DocuSeal attribution in interactive user interfaces.
-  UPSTREAM_NAME = 'DocuSeal'
-  UPSTREAM_URL = 'https://github.com/docusealco/docuseal'
-
   module_function
 
   # Returns the account whose uploaded company logo should replace the default
