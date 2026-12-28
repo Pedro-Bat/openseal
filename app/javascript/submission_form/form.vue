@@ -642,6 +642,7 @@
         v-else
         :is-demo="isDemo"
         :attribution="attribution"
+        :app-name="appName"
         :has-signature-fields="stepFields.some((fields) => fields.some((f) => ['signature', 'initials'].includes(f.type)))"
         :has-multiple-documents="hasMultipleDocuments"
         :completed-button="completedRedirectUrl ? {} : completedButton"
@@ -998,6 +999,11 @@ export default {
       type: Boolean,
       required: false,
       default: true
+    },
+    appName: {
+      type: String,
+      required: false,
+      default: 'OpenSeal'
     },
     language: {
       type: String,

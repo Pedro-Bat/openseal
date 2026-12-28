@@ -99,13 +99,15 @@
       v-if="attribution"
       class="text-center mt-4"
     >
-      {{ t('powered_by') }}
+      {{ t('powered_by') }} {{ appName }}
+      &middot;
+      {{ t('built_with') }}
       <a
-        href="https://www.docuseal.com/start"
+        href="https://github.com/docusealco/docuseal"
         target="_blank"
+        rel="noopener"
         class="underline"
-      >OpenSeal</a> - {{
-        t('open_source_documents_software') }}
+      >DocuSeal</a>
     </div>
   </div>
 </template>
@@ -141,6 +143,11 @@ export default {
       type: Boolean,
       required: false,
       default: true
+    },
+    appName: {
+      type: String,
+      required: false,
+      default: 'OpenSeal'
     },
     hasSignatureFields: {
       type: Boolean,

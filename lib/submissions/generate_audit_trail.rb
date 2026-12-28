@@ -43,11 +43,11 @@ module Submissions
 
         io = StringIO.new
 
-        document.trailer.info[:Creator] = "#{Docuseal.product_name} (#{Docuseal::PRODUCT_URL})"
+        document.trailer.info[:Creator] = AccountBranding.app_name(account)
 
         if pkcs
           sign_params = {
-            reason: sign_reason,
+            reason: sign_reason(account),
             **Submissions::GenerateResultAttachments.build_signing_params(last_submitter, pkcs, tsa_url)
           }
 
@@ -536,8 +536,8 @@ module Submissions
       composer.document
     end
 
-    def sign_reason
-      'Signed with DocuSeal.com'
+    def sign_reason(account = nil)
+      "Signed with #{AccountBranding.app_name(account)}"
     end
 
     def select_attachments(submitter)
@@ -574,11 +574,10 @@ module Submissions
 
       column.image(PdfIcons.logo_io, width: 40, height: 40, position: :float)
 
-      column.formatted_text([{ text: 'DocuSeal',
-                               link: Docuseal::PRODUCT_EMAIL_URL }],
+      column.formatted_text([{ text: AccountBranding.app_name(account) }],
                             font_size: 20,
                             font: [FONT_NAME, { variant: :bold }],
-                            width: 100,
+                            width: 200,
                             padding: [5, 0, 0, 8],
                             position: :float, text_align: :left)
     end
